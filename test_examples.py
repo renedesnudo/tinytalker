@@ -16,13 +16,14 @@ assert pairs == [
     ([73, 70, 77, 77], 80),
 ]
 # `[0][0]` takes the first pair, then the first thing in it,
-# the window; that line checks the default size
+# the window; this line checks the default size
 assert len(make_examples(encode("hello"))[0][0]) == 32
+# empty text gives no examples and no error
 assert make_examples([]) == []
 
 for window, target in pairs:
     # `repr` shows text as Python would write it;
-    #`decode([target])` needs the bracket because `decode` expects
+    # `decode([target])` needs the brackets because `decode` expects
     # a list, and `target` is a single ID
     print(repr(decode(window)), "->", repr(decode([target])))
 print("examples: ok")
