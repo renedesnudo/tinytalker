@@ -5,7 +5,7 @@ from characters import ID
 WINDOW = 32
 
 def make_examples(ids, size=WINDOW):
-    """Return one (winow, next ID) pair for each ID."""
+    """Return one (window, next ID) pair for each ID."""
     # takes `\n`, returns its value `0`, repeats the one-item list
     # as many times as the window size (32 by default), and joins two
     # `ids` lists into one; the mixing units have exactly 512 weights each,
