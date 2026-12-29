@@ -1,7 +1,7 @@
 import torch
 
 from characters import encode
-from chat import MAX_REPLY, reply, surprise
+from chat import MAX_REPLY, reply, surprise, PROMPT, sample
 from model import Model
 from train import train
 
@@ -22,5 +22,16 @@ assert answer == "who is there?"
 # low error on a line it has memorized, higher on one it hasn't seen
 assert surprise(model, "knock knock\n", "who is there?\n") < 0.1
 assert surprise(model, "knock knock\n", "purple zebra\n") > 1
+
+# same model and same seed: the same completion
+assert sample(model).startswith(PROMPT)
+assert sample(model) == sample(model)
+
+# taking a sample leaves the random generator as it was
+torch.manual_seed(1)
+expected = torch.rand(1)
+torch.manual_seed(1)
+sample(model)
+assert torch.equal(torch.rand(1), expected)
 
 print("chat: ok")

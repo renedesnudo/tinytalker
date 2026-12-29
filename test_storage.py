@@ -5,7 +5,7 @@ import torch
 
 from characters import encode
 from model import Model
-from storage import add_message, load_log, load_model, save_model
+from storage import add_message, load_log, load_model, save_model, add_journal_row, load_passage
 from train import to_tensors, train_step
 
 # uses a temporary folder, so the test never touches my real log
@@ -45,5 +45,24 @@ with tempfile.TemporaryDirectory() as name:
     train_step(old, old_optimizer, windows, targets)
     train_step(new, new_optimizer, windows, targets)
     assert torch.equal(old(windows), new(windows))
+
+with tempfile.TemporaryDirectory() as name:
+    folder = Path(name) / "data"
+    # no passage yet: empty text, and no error
+    assert load_passage(folder) == ""
+
+    # column names once, then one line per row; commas are safe
+    add_journal_row({"surprise": 4.5, "sample": "again, qx"}, folder)
+    add_journal_row({"surprise": 4.2, "sample": "again, the"}, folder)
+    text = (folder / "journal.csv").read_text(encoding="utf-8")
+    assert text.splitlines() == [
+        "surprise,sample",
+        '4.5,"again, qx"',
+        '4.2,"again, the"',
+    ]
+
+    # the passage comes back as written
+    (folder / "test_passage.txt").write_text("an ordinary day", encoding="utf-8")
+    assert load_passage(folder) == "an ordinary day"
 
 print("storage: ok")

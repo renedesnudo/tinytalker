@@ -1,4 +1,5 @@
 """Saves and loads the message log and the trained model."""
+import csv
 from pathlib import Path
 
 import torch
@@ -43,3 +44,22 @@ def load_model(model, optimizer, folder=DATA):
     model.load_state_dict(state["model"])
     optimizer.load_state_dict(state["optimizer"])
     return True
+
+def load_passage(folder=DATA):
+    """Return the test passage, or empty text if there isn't one."""
+    path = folder / "test_passage.txt"
+    if not path.exists():
+        return ""
+    return path.read_text(encoding="utf-8")
+
+def add_journal_row(row, folder=DATA):
+    """Add one row to the journal; a new file gets column names first."""
+    folder.mkdir(exist_ok=True)
+    path = folder / "journal.csv"
+    is_new = not path.exists()
+    with open(path, "a", newline="", encoding="utf-8") as file:
+        # 'row' is a dictionary: column name -> value
+        writer = csv.DictWriter(file, fieldnames=row.keys())
+        if is_new:
+            writer.writeheader()
+        writer.writerow(row)

@@ -2,15 +2,19 @@
 
 import torch
 import torch.nn.functional as F
+from datetime import datetime
+from counting import average_error, count_pairs
 
 from characters import ID, clean, decode, encode
 from examples import WINDOW
 from model import Model
-from storage import add_message, load_log, load_model, save_model
+from storage import add_message, load_log, load_model, save_model, add_journal_row, load_passage
 from train import to_tensors, train
 
 # longest reply allowed, in characters
 MAX_REPLY = 120
+# finished by the model after every message, to compare over time
+PROMPT = "If I could do it all again,"
 
 def reply(model, text):
     """Return what the model writes after text, stopping at a newline."""
@@ -41,12 +45,23 @@ def surprise(model, log, line):
         scores = model(windows[-len(new):])
     return F.cross_entropy(scores, targets[-len(new):]).item()
 
+def sample(model):
+    """Return how the model finishes PROMPT, using the same seed every time."""
+    # borrow the random generator, then put it back as it was
+    with torch.random.fork_rng():
+        torch.manual_seed(0)
+        return PROMPT + reply(model, PROMPT)
+
 def main():
     """Run the chat until /quit."""
     model = Model()
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
     load_model(model, optimizer)
     log = load_log()
+    passage = load_passage()
+    if not passage:
+        print("No test passage found in data/test_passage.txt.")
+        return
     print(f"{len(log)} characters in the log. Type /quit to stop.")
 
     while True:
@@ -58,10 +73,20 @@ def main():
         line = message + "\n"
         # measure first, then save, train and reply
         error = surprise(model, log, line)
+        counting = average_error(count_pairs(encode(log)), encode(line))
         add_message(message)
         log += line
         train(model, optimizer, encode(log))
         save_model(model, optimizer)
+        add_journal_row({
+            "time": datetime.now().isoformat(timespec="seconds"),
+            "message_length": len(line),
+            "log_length": len(log),
+            "surprise": round(error, 3),
+            "counting": round(counting, 3),
+            "passage": round(surprise(model, "", passage), 3),
+            "sample": sample(model),
+        })
         print("bot>", reply(model, log))
         print(f"     [surprise {error:.2f} | {len(log)} characters]")
 
